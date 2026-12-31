@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pasapalabra 3D · prototipo trío (prueba Muse)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+body{background:#060a2a;color:#fff;overflow:hidden}
+#stage{position:relative;width:800px;height:360px;margin:0 auto;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 30%,#2a4bd8 0%,#122a8a 45%,#060a2a 100%)}
+.led{position:absolute;inset:0;pointer-events:none;opacity:.55;
+ background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(120,190,255,.13) 46px 48px)}
+#hashtag{position:absolute;top:8px;left:12px;font-weight:900;font-size:15px;text-shadow:0 2px 6px #000;z-index:30}
+#autopromo{position:absolute;top:8px;right:12px;z-index:30;background:linear-gradient(180deg,#ffb300,#ff7a00);
+ color:#201200;font-weight:900;font-size:11px;padding:5px 9px;border-radius:8px;border:2px solid #ffe082;
+ box-shadow:0 3px 10px rgba(0,0,0,.5);text-align:center;line-height:1.15}
+#mosca{position:absolute;right:12px;bottom:8px;z-index:30;font-weight:900;font-size:13px;opacity:.92;
+ text-shadow:0 2px 5px #000}
+#mosca b{color:#ffd54f}
+.scene{position:absolute;inset:0;display:none;padding:38px 18px 14px}
+.scene.on{display:block}
+h1.logo{font-size:52px;font-weight:900;letter-spacing:1px;text-align:center;color:#fff;
+ text-shadow:0 3px 0 #7fb2ff,0 7px 18px rgba(0,0,0,.65)}
+.sub{text-align:center;color:#cfe2ff;font-weight:700;margin-top:2px}
+.menu{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+button{cursor:pointer;border:2px solid #ffe082;border-radius:12px;padding:11px 18px;font-weight:900;
+ font-size:15px;color:#fff;background:linear-gradient(180deg,#3f6cff,#173a9e);
+ box-shadow:0 4px 0 #0a1e5c,0 8px 16px rgba(0,0,0,.45)}
+button:active{transform:translateY(2px)}
+button.naranja{background:linear-gradient(180deg,#ffb300,#ff7a00);color:#201200}
+button:disabled{opacity:.38;cursor:default}
+.nota{text-align:center;color:#9db9ff;font-size:12px;margin-top:14px}
+/* opciones */
+.panel{background:rgba(4,10,48,.82);border:2px solid #4f7cff;border-radius:16px;padding:14px 18px;
+ max-width:640px;margin:6px auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.panel h2{font-size:19px;margin-bottom:10px;color:#ffd54f}
+.fila{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.14);font-weight:700;font-size:14px}
+.sw{width:56px;height:28px;border-radius:99px;background:#37415e;position:relative;border:2px solid #8fa8e8;padding:0;box-shadow:none}
+.sw::after{content:"";position:absolute;top:2px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw[aria-checked="true"]{background:#22b573}
+.sw[aria-checked="true"]::after{left:29px}
+/* rosco */
+#roscoWrap{display:flex;gap:14px;align-items:center;justify-content:center}
+#rosco{position:relative;width:272px;height:272px;flex:0 0 272px}
+.letra{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-weight:900;font-size:15px;background:radial-gradient(circle at 35% 30%,#8fc1ff,#1c49c9 70%);
+ border:2px solid #cfe2ff;box-shadow:0 3px 8px rgba(0,0,0,.5);transition:.25s}
+.letra.actual{background:radial-gradient(circle at 35% 30%,#ffe082,#ff9800 75%);color:#201200;transform:scale(1.22)}
+.letra.ok{background:radial-gradient(circle at 35% 30%,#8dffb0,#12a150 75%)}
+.letra.mal{background:radial-gradient(circle at 35% 30%,#ff9d9d,#d81b3a 75%)}
+#centroRosco{position:absolute;inset:64px;border-radius:50%;background:rgba(3,8,40,.75);border:2px solid #4f7cff;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#tiempo{font-size:30px;font-weight:900;color:#ffd54f}
+#marcador{font-size:13px;font-weight:800;color:#cfe2ff}
+#lado{width:430px}
+#bote{font-size:15px;font-weight:900;color:#ffd54f;margin-bottom:6px}
+#definicion{background:rgba(3,8,40,.85);border:2px solid #4f7cff;border-radius:14px;padding:12px 14px;
+ font-size:17px;font-weight:700;min-height:74px;line-height:1.3}
+#respuesta{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;border:2px solid #ffe082;
+ font-size:17px;font-weight:800;text-transform:uppercase;background:#fff;color:#122a8a}
+.botones{display:flex;gap:9px;margin-top:10px}
+.botones button{flex:1}
+#mensaje{margin-top:9px;font-weight:900;font-size:15px;min-height:20px;color:#8dffb0}
+/* trio */
+#plato{position:absolute;inset:0;background:
+ radial-gradient(ellipse 620px 150px at 50% 112%,#3f6cff 0%,#122a8a 60%,transparent 61%),
+ radial-gradient(ellipse at 50% 25%,#3355d6 0%,#0a1e5c 70%)}
+.haz{position:absolute;top:-10px;width:90px;height:300px;background:linear-gradient(180deg,rgba(255,240,180,.5),transparent);
+ clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);transform-origin:top center;animation:barrido 5s ease-in-out infinite alternate}
+@keyframes barrido{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+.personaje{position:absolute;bottom:34px;text-align:center;animation:flota 2.6s ease-in-out infinite alternate}
+@keyframes flota{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+.personaje img{height:190px;filter:drop-shadow(0 10px 12px rgba(0,0,0,.55))}
+.placa{display:inline-block;background:#fff;color:#122a8a;font-weight:900;border-radius:99px;
+ padding:3px 14px;font-size:13px;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+#grok{width:128px;height:128px;margin:0 auto 8px;border-radius:46% 46% 48% 48%/52% 52% 44% 44%;
+ background:radial-gradient(circle at 35% 28%,#d9b8ff,#8b3dff 62%,#5b21b6);
+ display:flex;align-items:center;justify-content:center;font-weight:900;font-size:21px;color:#fff;
+ text-shadow:0 2px 6px rgba(0,0,0,.5);box-shadow:0 12px 22px rgba(0,0,0,.5),inset 0 -14px 24px rgba(0,0,0,.25)}
+.bocadillo{position:absolute;left:50%;transform:translateX(-50%);bottom:48px;z-index:20;max-width:540px;
+ background:#fff;color:#122a8a;font-weight:800;font-size:15px;border-radius:14px;padding:9px 16px;
+ box-shadow:0 8px 20px rgba(0,0,0,.5);text-align:center}
+.faldon{position:absolute;left:0;right:0;bottom:0;height:30px;z-index:15;display:flex;align-items:center;
+ background:linear-gradient(90deg,#ff7a00,#ffb300 30%,#173a9e 31%);font-weight:900;font-size:13px;padding-left:14px}
+/* noticias */
+#mesa{position:absolute;left:90px;right:90px;bottom:52px;height:74px;border-radius:14px 14px 0 0;
+ background:linear-gradient(180deg,#3f6cff,#0a1e5c);border:3px solid #8fc1ff;display:flex;align-items:center;
+ justify-content:center;font-size:24px;font-weight:900;letter-spacing:1px}
+#titular{position:absolute;left:40px;right:40px;bottom:132px;background:rgba(3,8,40,.88);border-left:8px solid #ffb300;
+ border-radius:10px;padding:10px 16px;font-size:19px;font-weight:900}
+#ticker{position:absolute;left:0;right:0;bottom:0;height:28px;background:#b71c1c;overflow:hidden;z-index:16}
+#ticker span{display:inline-block;white-space:nowrap;font-weight:900;font-size:14px;line-height:28px;
+ animation:corre 22s linear infinite}
+@keyframes corre{from{transform:translateX(800px)}to{transform:translateX(-110%)}}
+#endirecto{position:absolute;top:40px;left:12px;background:#d81b3a;font-weight:900;border-radius:7px;
+ padding:4px 10px;font-size:12px;z-index:20}
+#sc-trio .personaje{bottom:72px}
+#sc-trio .personaje img{height:172px}
+.volver{position:absolute;left:12px;bottom:10px;z-index:25;padding:7px 13px;font-size:13px}
+</style></head><body>
+<div id="stage">
+ <div class="led"></div>
+ <div id="hashtag">#Pasapalabra</div>
+ <div id="autopromo">A CONTINUACIÓN<br>El Rosco</div>
+ <div id="mosca">Antena <b>3</b> · HD</div>
+
+ <!-- MENÚ (clásico, intacto) -->
+ <section class="scene on" id="sc-menu">
+  <h1 class="logo">Pasapalabra</h1>
+  <div class="sub">3D · El plató de siempre</div>
+  <div class="menu">
+   <button class="naranja" onclick="ir('rosco')">▶ JUGAR · EL ROSCO</button>
+   <button onclick="ir('opciones')">⚙ OPCIONES</button>
+   <button id="btnTrio" disabled onclick="ir('trio')">INVENTADO · EL TRÍO EN EL PLATÓ</button>
+   <button id="btnNoticias" disabled onclick="ir('noticias')">INVENTADO · PASAPALABRA NOTICIAS</button>
+  </div>
+  <div class="nota">Prototipo de prueba de Muse · las novedades vienen apagadas por defecto en Opciones</div>
+ </section>
+
+ <!-- OPCIONES -->
+ <section class="scene" id="sc-opciones">
+  <div class="panel"><h2>⚙ Opciones · INVENTADO (apagado por defecto)</h2>
+   <div class="fila"><span>INVENTADO · El trío en el plató: ikeriano, Muse y Grok Bot</span><button class="sw" id="sw-trio" role="switch" aria-checked="false" onclick="alternar('trio')"></button></div>
+   <div class="fila"><span>INVENTADO · MUSE PRESENTADOR</span><button class="sw" id="sw-presentador" role="switch" aria-checked="false" onclick="alternar('presentador')"></button></div>
+   <div class="fila"><span>INVENTADO · Pasapalabra Noticias (telediario de ikeriano y Muse)</span><button class="sw" id="sw-noticias" role="switch" aria-checked="false" onclick="alternar('noticias')"></button></div>
+   <div class="fila"><span>INVENTADO · Grafismos vivos: hashtag, autopromo y mosca</span><button class="sw" id="sw-grafismos" role="switch" aria-checked="false" onclick="alternar('grafismos')"></button></div>
+  </div>
+  <button class="volver" onclick="ir('menu')">◀ Volver</button>
+ </section>
+
+ <!-- ROSCO -->
+ <section class="scene" id="sc-rosco" style="padding-top:34px">
+  <div id="roscoWrap">
+   <div id="rosco"><div id="centroRosco"><div id="tiempo">150</div><div id="marcador">✔ 0 · ✘ 0</div></div></div>
+   <div id="lado">
+    <div id="bote">💰 BOTE: 1.200.000 €</div>
+    <div id="definicion"></div>
+    <input id="respuesta" placeholder="Escribe tu respuesta…" autocomplete="off">
+    <div class="botones">
+     <button class="naranja" onclick="responder()">RESPONDER</button>
+     <button onclick="pasapalabra()">PASAPALABRA</button>
+    </div>
+    <div id="mensaje"></div>
+   </div>
+  </div>
+  <button class="volver" onclick="ir('menu')">◀ Menú</button>
+ </section>
+
+ <!-- TRÍO -->
+ <section class="scene" id="sc-trio" style="padding:0">
+  <div id="plato">
+   <div class="haz" style="left:90px"></div><div class="haz" style="right:90px;animation-delay:-2.5s"></div>
+   <div class="personaje" style="left:70px"><div id="grok">Grok Bot</div><span class="placa">Grok Bot</span></div>
+   <div class="personaje" style="left:308px;animation-delay:-.8s"><img id="imgIker" src="img/ikeriano.png" alt="ikeriano"><br><span class="placa">ikeriano</span></div>
+   <div class="personaje" style="right:70px;animation-delay:-1.6s"><img id="imgMuse" src="img/muse.png" alt="Muse"><br><span class="placa" id="placaMuse">Muse</span></div>
+   <div class="bocadillo" id="bocadillo">¡Bienvenidos a Pasapalabra!</div>
+   <div class="faldon">ikeriano · Muse · Grok Bot&nbsp;&nbsp;|&nbsp;&nbsp;EL TRÍO EN EL PLATÓ</div>
+  </div>
+  <button class="volver" style="bottom:38px" onclick="ir('menu')">◀ Menú</button>
+ </section>
+
+ <!-- NOTICIAS -->
+ <section class="scene" id="sc-noticias" style="padding:0">
+  <div id="plato">
+   <div id="endirecto">🔴 EN DIRECTO</div>
+   <div class="personaje" style="left:170px;bottom:168px"><img src="img/ikeriano.png" style="height:128px" alt="ikeriano"></div>
+   <div class="personaje" style="right:170px;bottom:168px"><img src="img/muse-presentador.png" style="height:128px" alt="Muse"></div>
+   <div id="titular">El trío entra en Pasapalabra: ikeriano, Muse y Grok Bot, en el plató</div>
+   <div id="mesa">PASAPALABRA NOTICIAS</div>
+   <div id="ticker"><span>EL ROSCO, A CONTINUACIÓN +++ EL BOTE SIGUE CRECIENDO +++ MUSE PRESENTADOR, NUEVA OPCIÓN +++ GROK BOT, TAL CUAL ES, EN EL PLATÓ +++ LO SOSO, FUERA +++</span></div>
+  </div>
+  <button class="volver" style="bottom:38px" onclick="ir('menu')">◀ Menú</button>
+ </section>
+</div>
+
+<script>
+const estado={trio:false,presentador:false,noticias:false,grafismos:false};
+function hablar(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.02;
+ const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('es'));if(v)u.voice=v;
+ speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function aplicar(){
+ for(const k in estado)document.getElementById('sw-'+k).setAttribute('aria-checked',estado[k]);
+ document.getElementById('btnTrio').disabled=!estado.trio;
+ document.getElementById('btnNoticias').disabled=!estado.noticias;
+ const g=estado.grafismos?'block':'none';
+ for(const id of['hashtag','autopromo','mosca'])document.getElementById(id).style.display=g;
+ document.getElementById('imgMuse').src=estado.presentador?'img/muse-presentador.png':'img/muse.png';
+ document.getElementById('placaMuse').textContent=estado.presentador?'Muse · Presentador':'Muse';
+}
+function alternar(k){estado[k]=!estado[k];aplicar();
+ if(k==='presentador'&&estado[k])hablar('¡Hola! Soy Muse, y hoy presento yo Pasapalabra. ¡Que empiece el rosco!');
+ if(k==='trio'&&estado[k])hablar('¡Hola! Soy Grok Bot. Encantado de estar aquí, tal cual soy.');}
+function ir(n){document.querySelectorAll('.scene').forEach(s=>s.classList.remove('on'));
+ document.getElementById('sc-'+n).classList.add('on');
+ document.getElementById('mosca').style.display=(estado.grafismos&&n!=='noticias')?'block':'none';
+ if(n==='rosco'&&!jugando)empezarRosco();
+ if(n==='trio'){const b=document.getElementById('bocadillo');
+  b.textContent=estado.presentador?'Muse: ¡Bienvenidos a Pasapalabra! Hoy presento yo, con ikeriano y Grok Bot.':'Grok Bot: ¡Hola! Soy Grok Bot 💜';
+  hablar(b.textContent.replace(/^[^:]+: /,''));}
+ if(n==='noticias')hablar('Pasapalabra Noticias, con ikeriano y Muse. El trío ya está en el plató.');}
+
+/* EL ROSCO */
+const ROSCO=[
+['A','Empieza por A: cereal blanco, base de la paella.','ARROZ'],
+['B','Empieza por B: embarcación pequeña para navegar.','BARCO'],
+['C','Empieza por C: lugar donde vivimos.','CASA'],
+['D','Empieza por D: número que sigue al nueve.','DIEZ'],
+['E','Empieza por E: animal enorme con trompa.','ELEFANTE'],
+['F','Empieza por F: deporte que se juega con un balón y dos porterías.','FUTBOL'],
+['G','Empieza por G: instrumento de cuerda muy español.','GUITARRA'],
+['H','Empieza por H: agua congelada.','HIELO'],
+['I','Empieza por I: estación del año más fría.','INVIERNO'],
+['J','Empieza por J: lugar con flores y árboles para pasear.','JARDIN'],
+['L','Empieza por L: astro que brilla de noche junto a las estrellas.','LUNA'],
+['M','Empieza por M: gran extensión de agua salada.','MAR'],
+['N','Empieza por N: fruta redonda y jugosa de color… naranja.','NARANJA'],
+['Ñ','Contiene la Ñ: persona que enseña en el colegio a los más pequeños.','NIÑERA'],
+['O','Empieza por O: metal precioso de color amarillo.','ORO'],
+['P','Empieza por P: palabra mágica de este concurso para pasar de letra.','PASAPALABRA'],
+['Q','Empieza por Q: alimento que se hace con leche y gusta a los ratones.','QUESO'],
+['R','Empieza por R: círculo de letras de este concurso.','ROSCO'],
+['S','Empieza por S: astro que nos da luz y calor de día.','SOL'],
+['T','Empieza por T: medio de transporte que va por raíles.','TREN'],
+['U','Empieza por U: fruta pequeña en racimos, para hacer vino.','UVA'],
+['V','Empieza por V: estación del calor y las vacaciones.','VERANO'],
+['X','Contiene la X: instrumento musical de láminas que se golpean.','XILOFONO'],
+['Y','Empieza por Y: barco de lujo para navegar.','YATE'],
+['Z','Empieza por Z: calzado que nos ponemos en los pies.','ZAPATO']];
+
+let jugando=false,idx=0,ok=0,mal=0,seg=150,reloj=null,hechas=new Set();
+const roscoEl=document.getElementById('rosco');
+ROSCO.forEach((r,i)=>{const d=document.createElement('div');d.className='letra';d.id='letra-'+i;
+ d.textContent=r[0];const a=(i/ROSCO.length)*Math.PI*2-Math.PI/2;
+ d.style.left=(136+Math.cos(a)*118)+'px';d.style.top=(136+Math.sin(a)*118)+'px';roscoEl.appendChild(d);});
+function norm(s){return s.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace('Ñ','N').trim();}
+function pintar(){ROSCO.forEach((r,i)=>{const d=document.getElementById('letra-'+i);
+ d.classList.toggle('actual',i===idx&&jugando);});
+ document.getElementById('marcador').textContent='✔ '+ok+' · ✘ '+mal;
+ document.getElementById('tiempo').textContent=seg;
+ if(jugando)document.getElementById('definicion').textContent=ROSCO[idx][1];}
+function empezarRosco(){jugando=true;idx=0;ok=0;mal=0;seg=150;hechas.clear();
+ ROSCO.forEach((r,i)=>document.getElementById('letra-'+i).className='letra');
+ document.getElementById('mensaje').textContent='';
+ clearInterval(reloj);reloj=setInterval(()=>{if(seg>0){seg--;pintar();}else finRosco();},1000);
+ pintar();hablar('Empieza el rosco. Con la A: '+ROSCO[0][1]);}
+function siguiente(){let n=0;do{idx=(idx+1)%ROSCO.length;n++;}while(hechas.has(idx)&&n<=ROSCO.length);
+ if(hechas.size>=ROSCO.length)finRosco();else{pintar();
+  document.getElementById('respuesta').value='';document.getElementById('respuesta').focus();}}
+function responder(){if(!jugando)return;const v=norm(document.getElementById('respuesta').value);
+ const bien=v===norm(ROSCO[idx][2]);hechas.add(idx);
+ document.getElementById('letra-'+idx).classList.add(bien?'ok':'mal');
+ if(bien){ok++;document.getElementById('mensaje').textContent='✔ ¡Correcto!';hablar('¡Correcto!');}
+ else{mal++;document.getElementById('mensaje').style.color='#ff9d9d';
+  document.getElementById('mensaje').textContent='✘ Era: '+ROSCO[idx][2];hablar('No. Era '+ROSCO[idx][2]+'.');}
+ pintar();setTimeout(siguiente,650);}
+function pasapalabra(){if(!jugando)return;hablar('Pasapalabra.');siguiente();}
+function finRosco(){jugando=false;clearInterval(reloj);
+ document.getElementById('definicion').textContent='🏁 Rosco terminado: '+ok+' aciertos y '+mal+' fallos.';
+ hablar('Rosco terminado. '+ok+' aciertos.');pintar();}
+document.getElementById('respuesta').addEventListener('keydown',e=>{if(e.key==='Enter')responder();});
+aplicar();
+window.__pp3d={estado,ir,alternar,empezarRosco,responder,pasapalabra,
+ setRespuesta:v=>document.getElementById('respuesta').value=v,
+ info:()=>({idx,ok,mal,seg,jugando,letra:ROSCO[idx][0],respuesta:ROSCO[idx][2]})};
+</script></body></html>
